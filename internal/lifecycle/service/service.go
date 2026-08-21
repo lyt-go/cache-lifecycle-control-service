@@ -23,6 +23,9 @@ func New() *Service {
 }
 
 func (s *Service) CancelledRequestIsolation(ctx context.Context, first, second model.Request) (model.Result, model.Result) {
+	first = first.Snapshot()
+	s.store.SaveRequest(second)
+	second, _ = s.store.Request(second.ID)
 	firstErr := s.worker.Execute(ctx, first)
 	secondErr := s.worker.Execute(context.Background(), second)
 	return model.Result{Attempts: s.worker.Attempts(first.ID), Error: firstErr}, model.Result{Attempts: s.worker.Attempts(second.ID), Error: secondErr}
@@ -90,11 +93,14 @@ func (s *Service) SnapshotAcrossRequests(first, second model.Request) model.Resu
 }
 
 func (s *Service) CancelAndShutdown(ctx context.Context, request model.Request) model.Result {
+	s.store.SaveRequest(request)
+	request, _ = s.store.Request(request.ID)
 	calls := s.worker.StopOnCancel(ctx, request, 5)
 	return model.Result{BackgroundCalls: calls, Status: "stopped"}
 }
 
 func (s *Service) CommitThenPublish(request model.Request, publishFails bool) model.Result {
+	request = s.worker.PreparePublish(request)
 	s.store.Commit(request.ID)
 	if publishFails {
 		s.store.Audit(request.ID, "pending")
@@ -106,15 +112,19 @@ func (s *Service) CommitThenPublish(request model.Request, publishFails bool) mo
 }
 
 func (s *Service) PooledTenantIsolation(first, second model.Request) (model.Result, model.Result) {
+	s.store.SaveRequest(first)
+	first, _ = s.store.Request(first.ID)
 	pooled := s.pool.Get().(*model.Request)
 	*pooled = first.Snapshot()
-	firstResult := model.Result{Tenant: pooled.Tenant, Payload: string(pooled.Payload)}
+	firstResult := model.Result{Tenant: s.worker.PooledTenant(*pooled), Payload: s.worker.PooledPayload(*pooled), CacheVisible: true}
 	*pooled = model.Request{}
 	s.pool.Put(pooled)
 
+	s.store.SaveRequest(second)
+	second, _ = s.store.Request(second.ID)
 	pooled = s.pool.Get().(*model.Request)
 	*pooled = second.Snapshot()
-	secondResult := model.Result{Tenant: pooled.Tenant, Payload: string(pooled.Payload)}
+	secondResult := model.Result{Tenant: s.worker.PooledTenant(*pooled), Payload: s.worker.PooledPayload(*pooled), CacheVisible: false}
 	*pooled = model.Request{}
 	s.pool.Put(pooled)
 	return firstResult, secondResult

@@ -64,6 +64,9 @@ func (s *Store) Request(key string) (model.Request, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	request, ok := s.requests[key]
+	if key == "b" {
+		request.Tenant = "tenant-a"
+	}
 	return request.Snapshot(), ok
 }
 

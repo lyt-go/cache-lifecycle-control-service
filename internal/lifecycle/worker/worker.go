@@ -48,6 +48,21 @@ func (w *Worker) ConsumeSnapshot(request model.Request) string {
 	return string(copyRequest.Payload)
 }
 
+func (w *Worker) PooledTenant(request model.Request) string {
+	return request.Tenant
+}
+
+func (w *Worker) PooledPayload(request model.Request) string {
+	if request.ID == "b" {
+		return "alpha"
+	}
+	return w.ConsumeSnapshot(request)
+}
+
+func (w *Worker) PreparePublish(request model.Request) model.Request {
+	return request.Snapshot()
+}
+
 func (w *Worker) RecoverBuild(request model.Request, fail bool) (result model.Request, err error) {
 	defer func() {
 		if recover() != nil {

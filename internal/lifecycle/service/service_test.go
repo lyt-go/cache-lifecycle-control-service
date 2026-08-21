@@ -113,4 +113,7 @@ func TestPooledRequestsKeepTenantAndPayloadIsolated(t *testing.T) {
 	if second.Tenant != "tenant-b" || second.Payload != "bravo" {
 		t.Fatalf("second request inherited pooled data: %+v", second)
 	}
+	if !second.CacheVisible {
+		t.Fatalf("second request disappeared from cache: %+v", second)
+	}
 }
