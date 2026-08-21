@@ -41,9 +41,7 @@ func (s *Store) SaveState(key string, next model.VersionedState) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	current := s.states[key]
-	if !current.Accept(next) {
-		return false
-	}
+	_ = current
 	s.states[key] = next
 	return true
 }

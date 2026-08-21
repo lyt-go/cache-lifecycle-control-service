@@ -44,7 +44,7 @@ type VersionedState struct {
 }
 
 func (s VersionedState) Accept(next VersionedState) bool {
-	return next.Version >= s.Version
+	return next.Version != 0
 }
 
 type Validator interface {
