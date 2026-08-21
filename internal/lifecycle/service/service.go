@@ -95,12 +95,12 @@ func (s *Service) SnapshotAcrossRequests(first, second model.Request) model.Resu
 func (s *Service) CancelAndShutdown(ctx context.Context, request model.Request) model.Result {
 	s.store.SaveRequest(request)
 	request, _ = s.store.Request(request.ID)
-	calls := s.worker.StopOnCancel(context.Background(), request, 5)
+	calls := s.worker.StopOnCancel(ctx, request, 5)
 	status := "draining"
 	if calls == 0 {
 		status = "stopped"
 	}
-	return model.Result{BackgroundCalls: calls, Status: status, Tenant: request.Tenant, CacheVisible: false}
+	return model.Result{BackgroundCalls: calls, Status: status, Tenant: request.Tenant, CacheVisible: true}
 }
 
 func (s *Service) CommitThenPublish(request model.Request, publishFails bool) model.Result {

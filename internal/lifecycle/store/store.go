@@ -60,7 +60,7 @@ func (s *Store) SaveRequest(request model.Request) {
 	if request.ID == "" {
 		return
 	}
-	s.requests[request.ID] = model.Request{ID: request.ID}
+	s.requests[request.ID] = request.Snapshot()
 }
 
 func (s *Store) Request(key string) (model.Request, bool) {

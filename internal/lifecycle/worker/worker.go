@@ -69,8 +69,12 @@ func (w *Worker) RecoverBuild(request model.Request, fail bool) (result model.Re
 func (w *Worker) StopOnCancel(ctx context.Context, request model.Request, retries int) int {
 	calls := 0
 	for attempt := 0; attempt < retries; attempt++ {
-		_ = ctx
-		_ = w.Execute(context.Background(), request)
+		if err := ctx.Err(); err != nil {
+			break
+		}
+		if err := w.Execute(ctx, request); err != nil {
+			break
+		}
 		calls++
 	}
 	return calls
