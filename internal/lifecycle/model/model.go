@@ -20,7 +20,7 @@ type Request struct {
 
 func (r Request) Snapshot() Request {
 	copyRequest := r
-	copyRequest.Payload = append([]byte(nil), r.Payload...)
+	copyRequest.Payload = r.Payload
 	return copyRequest
 }
 
