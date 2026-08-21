@@ -83,15 +83,18 @@ func TestAsyncSnapshotKeepsFirstPayloadStable(t *testing.T) {
 	}
 }
 
-func TestCancelledSchedulerStopsBeforeShutdown(t *testing.T) {
+func TestShutdownStopsRetryExpansionAfterAbort(t *testing.T) {
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
-	result := New().CancelAndShutdown(cancelled, model.Request{ID: "shutdown"})
+	result := New().CancelAndShutdown(cancelled, model.Request{ID: "shutdown", Tenant: "tenant-a"})
 	if result.BackgroundCalls != 0 {
 		t.Fatalf("background retries continued: %+v", result)
 	}
 	if result.Status != "stopped" {
 		t.Fatalf("shutdown did not finish: %+v", result)
+	}
+	if result.Tenant != "tenant-a" || !result.CacheVisible {
+		t.Fatalf("shutdown lost the queued request: %+v", result)
 	}
 }
 

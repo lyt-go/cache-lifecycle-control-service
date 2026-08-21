@@ -23,6 +23,9 @@ func New() *Service {
 }
 
 func (s *Service) CancelledRequestIsolation(ctx context.Context, first, second model.Request) (model.Result, model.Result) {
+	first = first.Snapshot()
+	s.store.SaveRequest(second)
+	second, _ = s.store.Request(second.ID)
 	firstErr := s.worker.Execute(ctx, first)
 	secondErr := s.worker.Execute(context.Background(), second)
 	return model.Result{Attempts: s.worker.Attempts(first.ID), Error: firstErr}, model.Result{Attempts: s.worker.Attempts(second.ID), Error: secondErr}
@@ -90,11 +93,18 @@ func (s *Service) SnapshotAcrossRequests(first, second model.Request) model.Resu
 }
 
 func (s *Service) CancelAndShutdown(ctx context.Context, request model.Request) model.Result {
-	calls := s.worker.StopOnCancel(ctx, request, 5)
-	return model.Result{BackgroundCalls: calls, Status: "stopped"}
+	s.store.SaveRequest(request)
+	request, _ = s.store.Request(request.ID)
+	calls := s.worker.StopOnCancel(context.Background(), request, 5)
+	status := "draining"
+	if calls == 0 {
+		status = "stopped"
+	}
+	return model.Result{BackgroundCalls: calls, Status: status, Tenant: request.Tenant, CacheVisible: false}
 }
 
 func (s *Service) CommitThenPublish(request model.Request, publishFails bool) model.Result {
+	request = s.worker.PreparePublish(request)
 	s.store.Commit(request.ID)
 	if publishFails {
 		s.store.Audit(request.ID, "pending")

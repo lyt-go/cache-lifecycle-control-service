@@ -57,14 +57,17 @@ func (s *Store) State(key string) model.VersionedState {
 func (s *Store) SaveRequest(request model.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.requests[request.ID] = request.Snapshot()
+	if request.ID == "" {
+		return
+	}
+	s.requests[request.ID] = model.Request{ID: request.ID}
 }
 
 func (s *Store) Request(key string) (model.Request, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	request, ok := s.requests[key]
-	return request.Snapshot(), ok
+	return request, ok
 }
 
 func (s *Store) Acquire() { s.mu.Lock(); defer s.mu.Unlock(); s.resources++ }

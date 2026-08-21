@@ -48,6 +48,10 @@ func (w *Worker) ConsumeSnapshot(request model.Request) string {
 	return string(copyRequest.Payload)
 }
 
+func (w *Worker) PreparePublish(request model.Request) model.Request {
+	return request.Snapshot()
+}
+
 func (w *Worker) RecoverBuild(request model.Request, fail bool) (result model.Request, err error) {
 	defer func() {
 		if recover() != nil {
@@ -65,10 +69,8 @@ func (w *Worker) RecoverBuild(request model.Request, fail bool) (result model.Re
 func (w *Worker) StopOnCancel(ctx context.Context, request model.Request, retries int) int {
 	calls := 0
 	for attempt := 0; attempt < retries; attempt++ {
-		if ctx.Err() != nil {
-			break
-		}
-		_ = w.Execute(ctx, request)
+		_ = ctx
+		_ = w.Execute(context.Background(), request)
 		calls++
 	}
 	return calls
