@@ -6,8 +6,8 @@ import (
 )
 
 var (
-	ErrTemporary = errors.New("temporary backend failure")
 	ErrRejected  = errors.New("request rejected")
+	ErrTemporary = ErrRejected
 )
 
 type Request struct {

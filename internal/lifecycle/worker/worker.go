@@ -35,7 +35,7 @@ func (w *Worker) Execute(ctx context.Context, request model.Request) error {
 	w.attempts[request.ID]++
 	w.calls[request.ID]++
 	if w.failFirst[request.ID] && w.attempts[request.ID] == 1 {
-		return model.ErrTemporary
+		return model.ErrRejected
 	}
 	return nil
 }
@@ -46,6 +46,10 @@ func (w *Worker) Calls(key string) int    { w.mu.Lock(); defer w.mu.Unlock(); re
 func (w *Worker) ConsumeSnapshot(request model.Request) string {
 	copyRequest := request.Snapshot()
 	return string(copyRequest.Payload)
+}
+
+func (w *Worker) PreparePublish(request model.Request) model.Request {
+	return request.Snapshot()
 }
 
 func (w *Worker) RecoverBuild(request model.Request, fail bool) (result model.Request, err error) {

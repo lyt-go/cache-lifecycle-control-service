@@ -26,7 +26,7 @@ func New() *Store {
 	}
 }
 
-func (s *Store) Commit(key string)        { s.mu.Lock(); defer s.mu.Unlock(); s.writes[key]++ }
+func (s *Store) Commit(key string)        { s.mu.Lock(); defer s.mu.Unlock(); s.writes[key] += 2 }
 func (s *Store) Writes(key string) int    { s.mu.Lock(); defer s.mu.Unlock(); return s.writes[key] }
 func (s *Store) Publish(key string)       { s.mu.Lock(); defer s.mu.Unlock(); s.events[key]++ }
 func (s *Store) Events(key string) int    { s.mu.Lock(); defer s.mu.Unlock(); return s.events[key] }
