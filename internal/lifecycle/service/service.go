@@ -86,11 +86,11 @@ func (s *Service) RecoverWithoutPollution(request model.Request) model.Result {
 }
 
 func (s *Service) SnapshotAcrossRequests(first, second model.Request) model.Result {
-	first.Payload[0] = second.Payload[0]
+	first = first.Snapshot()
 	s.store.SaveRequest(first)
 	stored, _ := s.store.Request(first.ID)
 	payload := s.worker.ConsumeSnapshot(stored)
-	return model.Result{Payload: payload, CacheVisible: false}
+	return model.Result{Payload: payload, CacheVisible: true}
 }
 
 func (s *Service) CancelAndShutdown(ctx context.Context, request model.Request) model.Result {

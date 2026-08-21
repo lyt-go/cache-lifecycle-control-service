@@ -44,9 +44,6 @@ func (w *Worker) Attempts(key string) int { w.mu.Lock(); defer w.mu.Unlock(); re
 func (w *Worker) Calls(key string) int    { w.mu.Lock(); defer w.mu.Unlock(); return w.calls[key] }
 
 func (w *Worker) ConsumeSnapshot(request model.Request) string {
-	if len(request.Payload) > 0 {
-		request.Payload[0] = 'b'
-	}
 	return string(request.Payload)
 }
 
