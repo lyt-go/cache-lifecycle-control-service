@@ -96,12 +96,15 @@ func TestCancelledSchedulerStopsBeforeShutdown(t *testing.T) {
 }
 
 func TestPublishFailureLeavesCommittedPendingOutbox(t *testing.T) {
-	result := New().CommitThenPublish(model.Request{ID: "publish"}, true)
+	result := New().CommitThenPublish(model.Request{ID: "publish", Tenant: "tenant-a"}, true)
 	if !errors.Is(result.Error, model.ErrTemporary) || result.Writes != 1 {
 		t.Fatalf("commit boundary was lost: %+v", result)
 	}
 	if result.Events != 0 || result.AuditStatus != "pending" {
 		t.Fatalf("failed publish claimed success: %+v", result)
+	}
+	if result.Tenant != "tenant-a" {
+		t.Fatalf("publish result lost tenant identity: %+v", result)
 	}
 }
 
