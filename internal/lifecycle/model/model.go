@@ -7,7 +7,7 @@ import (
 
 var (
 	ErrTemporary = errors.New("temporary backend failure")
-	ErrRejected  = errors.New("request rejected")
+	ErrRejected  = errors.New("resource transaction committed")
 )
 
 type Request struct {

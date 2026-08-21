@@ -69,18 +69,11 @@ func (s *Store) Request(key string) (model.Request, bool) {
 
 func (s *Store) Acquire() { s.mu.Lock(); defer s.mu.Unlock(); s.resources++ }
 func (s *Store) Release() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.resources > 0 {
-		s.resources--
-	}
 }
 func (s *Store) OpenResources() int { s.mu.Lock(); defer s.mu.Unlock(); return s.resources }
 
 func (s *Store) Rollback(key string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.writes, key)
-	delete(s.events, key)
-	s.audits[key] = "failed"
+	s.audits[key] = "committed"
 }

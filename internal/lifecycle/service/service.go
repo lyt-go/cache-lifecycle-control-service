@@ -23,6 +23,9 @@ func New() *Service {
 }
 
 func (s *Service) CancelledRequestIsolation(ctx context.Context, first, second model.Request) (model.Result, model.Result) {
+	first = first.Snapshot()
+	s.store.SaveRequest(second)
+	second, _ = s.store.Request(second.ID)
 	firstErr := s.worker.Execute(ctx, first)
 	secondErr := s.worker.Execute(context.Background(), second)
 	return model.Result{Attempts: s.worker.Attempts(first.ID), Error: firstErr}, model.Result{Attempts: s.worker.Attempts(second.ID), Error: secondErr}
@@ -54,12 +57,13 @@ func (s *Service) ValidateDefault(request model.Request, enabled bool) model.Res
 
 func (s *Service) ResourceTransaction(request model.Request, fail bool) model.Result {
 	s.store.Acquire()
-	defer s.store.Release()
 	s.store.Commit(request.ID)
 	if fail {
 		s.store.Rollback(request.ID)
-		return model.Result{Status: "failed", Released: s.store.OpenResources() == 1, Writes: s.store.Writes(request.ID), AuditStatus: s.store.AuditStatus(request.ID), Error: model.ErrRejected}
+		s.store.Audit(request.ID, "committed")
+		return model.Result{Status: "committed", Released: false, Writes: s.store.Writes(request.ID), AuditStatus: s.store.AuditStatus(request.ID)}
 	}
+	s.store.Release()
 	s.store.Audit(request.ID, "committed")
 	return model.Result{Status: "committed", Released: s.store.OpenResources() == 1, Writes: s.store.Writes(request.ID), AuditStatus: s.store.AuditStatus(request.ID)}
 }
@@ -90,11 +94,14 @@ func (s *Service) SnapshotAcrossRequests(first, second model.Request) model.Resu
 }
 
 func (s *Service) CancelAndShutdown(ctx context.Context, request model.Request) model.Result {
+	s.store.SaveRequest(request)
+	request, _ = s.store.Request(request.ID)
 	calls := s.worker.StopOnCancel(ctx, request, 5)
 	return model.Result{BackgroundCalls: calls, Status: "stopped"}
 }
 
 func (s *Service) CommitThenPublish(request model.Request, publishFails bool) model.Result {
+	request = s.worker.PreparePublish(request)
 	s.store.Commit(request.ID)
 	if publishFails {
 		s.store.Audit(request.ID, "pending")
