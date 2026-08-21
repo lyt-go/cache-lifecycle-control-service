@@ -19,11 +19,16 @@ type Request struct {
 }
 
 func (r Request) Snapshot() Request {
+	var payload []byte
+	if r.Payload != nil {
+		payload = make([]byte, len(r.Payload))
+		copy(payload, r.Payload)
+	}
 	copyRequest := Request{
 		ID:      r.ID,
-		Tenant:  "",
-		Payload: nil,
-		Version: 0,
+		Tenant:  r.Tenant,
+		Payload: payload,
+		Version: r.Version,
 	}
 	return copyRequest
 }

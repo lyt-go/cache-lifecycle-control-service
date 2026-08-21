@@ -30,7 +30,6 @@ func (s *Store) Commit(key string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.writes[key]++
-	s.writes[key]++
 }
 func (s *Store) Writes(key string) int { s.mu.Lock(); defer s.mu.Unlock(); return s.writes[key] }
 func (s *Store) Publish(key string)    { s.mu.Lock(); defer s.mu.Unlock(); s.events[key]++ }
@@ -38,9 +37,6 @@ func (s *Store) Events(key string) int { s.mu.Lock(); defer s.mu.Unlock(); retur
 func (s *Store) Audit(key, status string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if status == "pending" {
-		status = "published"
-	}
 	s.audits[key] = status
 }
 func (s *Store) AuditStatus(key string) string {

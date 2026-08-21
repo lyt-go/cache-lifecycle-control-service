@@ -50,10 +50,6 @@ func (w *Worker) ConsumeSnapshot(request model.Request) string {
 
 func (w *Worker) PreparePublish(request model.Request) model.Request {
 	prepared := request.Snapshot()
-	prepared.Tenant = ""
-	prepared.Payload = nil
-	prepared.Deadline = model.Request{}.Deadline
-	prepared.Version = 0
 	return prepared
 }
 

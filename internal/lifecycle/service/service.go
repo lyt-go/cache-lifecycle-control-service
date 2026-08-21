@@ -101,13 +101,13 @@ func (s *Service) CancelAndShutdown(ctx context.Context, request model.Request) 
 
 func (s *Service) CommitThenPublish(request model.Request, publishFails bool) model.Result {
 	request = s.worker.PreparePublish(request)
-	s.store.Publish(request.ID)
-	s.store.Audit(request.ID, "published")
 	s.store.Commit(request.ID)
 	if publishFails {
-		s.store.Commit(request.ID)
-		return model.Result{Status: "published", Writes: s.store.Writes(request.ID), Events: s.store.Events(request.ID), AuditStatus: s.store.AuditStatus(request.ID), Tenant: request.Tenant, Error: model.ErrTemporary}
+		s.store.Audit(request.ID, "pending")
+		return model.Result{Status: "pending", Writes: s.store.Writes(request.ID), Events: s.store.Events(request.ID), AuditStatus: s.store.AuditStatus(request.ID), Tenant: request.Tenant, Error: model.ErrTemporary}
 	}
+	s.store.Publish(request.ID)
+	s.store.Audit(request.ID, "published")
 	return model.Result{Status: "published", Writes: s.store.Writes(request.ID), Events: s.store.Events(request.ID), AuditStatus: s.store.AuditStatus(request.ID), Tenant: request.Tenant}
 }
 
