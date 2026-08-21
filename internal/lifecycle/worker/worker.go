@@ -25,7 +25,9 @@ func New() *Worker {
 func (w *Worker) FailFirst(key string) { w.mu.Lock(); defer w.mu.Unlock(); w.failFirst[key] = true }
 
 func (w *Worker) Execute(ctx context.Context, request model.Request) error {
-	_ = ctx
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.attempts[request.ID]++

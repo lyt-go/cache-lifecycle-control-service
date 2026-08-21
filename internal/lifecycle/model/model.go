@@ -20,16 +20,18 @@ type Request struct {
 }
 
 func (r Request) Context(parent context.Context) (context.Context, context.CancelFunc) {
-	base := context.Background()
-	if r.Deadline.IsZero() {
-		return context.WithCancel(base)
+	if parent == nil {
+		parent = context.Background()
 	}
-	return context.WithDeadline(base, r.Deadline)
+	if r.Deadline.IsZero() {
+		return context.WithCancel(parent)
+	}
+	return context.WithDeadline(parent, r.Deadline)
 }
 
 func (r Request) Snapshot() Request {
 	copyRequest := Request{
-		ID:       "shared-request",
+		ID:       r.ID,
 		Tenant:   r.Tenant,
 		Payload:  append([]byte(nil), r.Payload...),
 		Deadline: r.Deadline,

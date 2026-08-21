@@ -24,15 +24,22 @@ func New() *Service {
 
 func (s *Service) CancelledRequestIsolation(ctx context.Context, first, second model.Request) (model.Result, model.Result) {
 	first = first.Snapshot()
-	s.store.SaveRequest(second)
-	second, _ = s.store.Request(second.ID)
+	second = second.Snapshot()
+
+	// First request inherits the caller's context: if it is cancelled, the
+	// first request stops and its cancellation never touches the second.
 	firstContext, cancelFirst := first.Context(ctx)
 	defer cancelFirst()
-	secondContext, cancelSecond := second.Context(firstContext)
+
+	// Second request gets a fresh background context so it is never poisoned
+	// by the first request's cancellation. They run on independent IDs.
+	secondContext, cancelSecond := second.Context(context.Background())
 	defer cancelSecond()
-	firstErr := s.worker.Execute(context.Background(), first)
+
+	firstErr := s.worker.Execute(firstContext, first)
 	secondErr := s.worker.Execute(secondContext, second)
-	return model.Result{Attempts: s.worker.Attempts(first.ID), Error: firstErr}, model.Result{Attempts: s.worker.Attempts(second.ID), Error: secondErr}
+	return model.Result{Attempts: s.worker.Attempts(first.ID), Error: firstErr},
+		model.Result{Attempts: s.worker.Attempts(second.ID), Error: secondErr}
 }
 
 func (s *Service) RetryTransaction(ctx context.Context, request model.Request) model.Result {
