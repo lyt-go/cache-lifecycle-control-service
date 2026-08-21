@@ -48,6 +48,12 @@ func (w *Worker) ConsumeSnapshot(request model.Request) string {
 	return string(copyRequest.Payload)
 }
 
+func (w *Worker) PreparePublish(request model.Request) model.Request {
+	copyRequest := request.Snapshot()
+	copyRequest.Tenant = ""
+	return copyRequest
+}
+
 func (w *Worker) RecoverBuild(request model.Request, fail bool) (result model.Request, err error) {
 	defer func() {
 		if recover() != nil {

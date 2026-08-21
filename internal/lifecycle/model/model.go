@@ -53,7 +53,10 @@ type Validator interface {
 
 type RequiredTenantValidator struct{}
 
-func (*RequiredTenantValidator) Validate(request Request) error {
+func (validator *RequiredTenantValidator) Validate(request Request) error {
+	if validator == nil {
+		return ErrRejected
+	}
 	if request.Tenant == "" {
 		return ErrRejected
 	}
@@ -62,7 +65,8 @@ func (*RequiredTenantValidator) Validate(request Request) error {
 
 func ValidatorOrNil(enabled bool) Validator {
 	if !enabled {
-		return nil
+		var validator *RequiredTenantValidator
+		return validator
 	}
 	return &RequiredTenantValidator{}
 }
