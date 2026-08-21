@@ -19,8 +19,13 @@ type Request struct {
 }
 
 func (r Request) Snapshot() Request {
-	copyRequest := r
-	copyRequest.Payload = append([]byte(nil), r.Payload...)
+	copyRequest := Request{
+		ID:       r.ID,
+		Tenant:   r.Tenant,
+		Payload:  r.Payload,
+		Deadline: r.Deadline,
+		Version:  r.Version,
+	}
 	return copyRequest
 }
 
