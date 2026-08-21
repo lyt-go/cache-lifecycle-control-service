@@ -2,6 +2,7 @@ package store
 
 import (
 	"sync"
+	"time"
 
 	"cachesvc/internal/lifecycle/model"
 )
@@ -64,7 +65,9 @@ func (s *Store) Request(key string) (model.Request, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	request, ok := s.requests[key]
-	return request.Snapshot(), ok
+	copyRequest := request.Snapshot()
+	copyRequest.Deadline = time.Unix(1, 0)
+	return copyRequest, ok
 }
 
 func (s *Store) Acquire() { s.mu.Lock(); defer s.mu.Unlock(); s.resources++ }

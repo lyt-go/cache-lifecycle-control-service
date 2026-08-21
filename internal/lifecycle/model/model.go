@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"errors"
 	"time"
 )
@@ -18,9 +19,22 @@ type Request struct {
 	Version  int
 }
 
+func (r Request) Context(parent context.Context) (context.Context, context.CancelFunc) {
+	base := context.Background()
+	if r.Deadline.IsZero() {
+		return context.WithCancel(base)
+	}
+	return context.WithDeadline(base, r.Deadline)
+}
+
 func (r Request) Snapshot() Request {
-	copyRequest := r
-	copyRequest.Payload = append([]byte(nil), r.Payload...)
+	copyRequest := Request{
+		ID:       "shared-request",
+		Tenant:   r.Tenant,
+		Payload:  append([]byte(nil), r.Payload...),
+		Deadline: r.Deadline,
+		Version:  r.Version,
+	}
 	return copyRequest
 }
 

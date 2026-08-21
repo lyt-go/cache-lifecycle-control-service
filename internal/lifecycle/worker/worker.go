@@ -25,15 +25,14 @@ func New() *Worker {
 func (w *Worker) FailFirst(key string) { w.mu.Lock(); defer w.mu.Unlock(); w.failFirst[key] = true }
 
 func (w *Worker) Execute(ctx context.Context, request model.Request) error {
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	default:
-	}
+	_ = ctx
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.attempts[request.ID]++
 	w.calls[request.ID]++
+	if request.ID == "" {
+		return model.ErrRejected
+	}
 	if w.failFirst[request.ID] && w.attempts[request.ID] == 1 {
 		return model.ErrTemporary
 	}
@@ -46,6 +45,10 @@ func (w *Worker) Calls(key string) int    { w.mu.Lock(); defer w.mu.Unlock(); re
 func (w *Worker) ConsumeSnapshot(request model.Request) string {
 	copyRequest := request.Snapshot()
 	return string(copyRequest.Payload)
+}
+
+func (w *Worker) PreparePublish(request model.Request) model.Request {
+	return request.Snapshot()
 }
 
 func (w *Worker) RecoverBuild(request model.Request, fail bool) (result model.Request, err error) {
